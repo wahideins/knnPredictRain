@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Klasifikasi Hujan - KNN</title>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<style>
+/* === RESET & BASE === */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #e3f2fd, #f8fbff);
+    padding: 30px;
+    color: #333;
+    min-height: 100vh;
+}
+
+/* === TITLE === */
+.title {
+    text-align: center;
+    margin-bottom: 30px;
+    margin-top: 30px;
+}
+
+.title h1 {
+    font-size: 2.5rem;
+    color: #0d47a1;
+    letter-spacing: 1px;
+}
+
+/* === WEATHER CARD === */
+.card {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    align-items: center;
+    background: #fff;
+    padding: 18px 25px;
+    margin-bottom: 15px;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+}
+
+.card h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* === TANGGAL === */
+.tanggal h2 {
+    color: #1565c0;
+}
+
+/* === HUMIDITY === */
+.humid h2 {
+    color: #0277bd;
+}
+
+.humid i {
+    margin-right: 6px;
+}
+
+/* === CUACA ICON === */
+.cuaca {
+    text-align: center;
+}
+
+.cuaca i {
+    font-size: 1.8rem;
+}
+
+.fa-sun {
+    color: #FACE68;
+}
+
+.fa-cloud-rain {
+    color: #0288d1;
+}
+
+/* === TEMPERATURE === */
+.temp,.temp-min {
+    text-align: center;
+}
+
+.temp h2 {
+    font-size: 1.2rem;
+    color: #e53935;
+}
+
+.temp-min h2 {
+    font-size: 1.2rem;
+    color: #8FABD4;
+}
+
+/* === MAIN CONTAINER === */
+.container {
+    background: #ffffff;
+    padding: 30px;
+    margin-top: 40px;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.container h2 {
+    color: #0d47a1;
+    margin-bottom: 10px;
+}
+
+.container h3 {
+    margin-top: 20px;
+    margin-bottom: 10px;
+    color: #1565c0;
+}
+
+/* === MODEL EVALUATION === */
+.container p {
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+}
+
+.container img {
+    max-width: 100%;
+    margin-top: 10px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+}
+
+/* === FORM === */
+form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+form input {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 0.95rem;
+}
+
+form input:focus {
+    outline: none;
+    border-color: #1976d2;
+    box-shadow: 0 0 0 2px rgba(25,118,210,0.2);
+}
+
+form button {
+    grid-column: span 2;
+    padding: 12px;
+    background: linear-gradient(135deg, #1976d2, #0d47a1);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+form button:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #1565c0, #0b3c91);
+}
+
+/* === RESULT === */
+.hasil {
+    margin-top: 20px;
+    padding: 15px;
+    background: #e3f2fd;
+    border-left: 6px solid #1976d2;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #0d47a1;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1565c0;
+}
+
+.form-group input {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 0.95rem;
+}
+
+
+/* === RESPONSIVE === */
+@media (max-width: 768px) {
+    .card {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .temp, .cuaca, .humid {
+        text-align: center;
+    }
+
+    form button {
+        grid-column: span 1;
+    }
+}
+</style>
+
+</head>
+<body>
+
+
+<div class="container">
+    <h2>Klasifikasi Hujan (KNN)</h2>
+
+    <h3>Evaluasi Model</h3>
+    <p>Akurasi Model: <b>{{ akurasi }}%</b></p>
+    <img src="data:image/png;base64,{{ cm_image }}">
+
+    <hr>
+
+    <h3>Prediksi Data Baru</h3>
+<form method="POST">
+    <div class="form-group">
+        <label for="tavg">Suhu Rata-rata (TAVG)</label>
+        <input type="number" step="0.1" id="tavg" name="tavg" placeholder="Contoh: 27.5" required>
+    </div>
+
+    <div class="form-group">
+        <label for="rh">Kelembapan (RH_AVG)</label>
+        <input type="number" step="0.1" id="rh" name="rh" placeholder="Contoh: 85" required>
+    </div>
+
+    <div class="form-group">
+        <label for="ss">Penyinaran Matahari (SS)</label>
+        <input type="number" step="0.1" id="ss" name="ss" placeholder="Contoh: 6.2" required>
+    </div>
+
+    <div class="form-group">
+        <label for="ff">Kecepatan Angin (FF_AVG)</label>
+        <input type="number" step="0.1" id="ff" name="ff" placeholder="Contoh: 3.4" required>
+    </div>
+
+    <button type="submit">Prediksi</button>
+</form>
+
+
+    {% if hasil %}
+        <div class="hasil">Hasil Prediksi: {{ hasil }}</div>
+    {% endif %}
+</div>
+
+
+    <div class="title">
+        <h1>Cuaca Harian</h1>
+    </div>
+
+{% for d in data %}
+<div class="card">
+        <div  class="tanggal">
+            <h2>
+                {{ d.tanggal }}
+            </h2>
+        </div>
+
+        <div class="humid">
+            <h2>
+                <i class="fa-solid fa-droplet"></i> {{ d.kelembapan }}%
+            </h2>
+        </div>
+
+        <div class="cuaca">
+
+            <h2>
+                {% if d.kondisi == 'hujan' %}
+                    <i class="fa-solid fa-cloud-rain"></i>
+                {% else %}
+                    <i class="fa-solid fa-sun"></i>
+                {% endif %}  
+            </h2>
+            
+
+        </div>
+
+        <div class="temp">
+            <h2>
+               <i class="fa-solid fa-temperature-full"></i> {{ d.tmax }}°
+            </h2>
+        </div>
+        <div class="temp-min">
+            <h2>
+                <i class="fa-solid fa-temperature-full"></i> {{ d.tmin }}°
+            </h2>
+        </div>
+    </div>
+    {% endfor %}
+
+
+
+</body>
+</html>
